@@ -4,11 +4,13 @@ from circleshape import CircleShape
 from constants import (
     LINE_WIDTH,
     PLAYER_RADIUS,
+    PLAYER_SHOOT_COOLDOWN_SECONDS,
     PLAYER_SHOOT_SPEED,
     PLAYER_SPEED,
     PLAYER_TURN_SPEED,
     SHOT_RADIUS,
 )
+from logger import log_event
 from shot import Shot
 
 
@@ -16,6 +18,7 @@ class Player(CircleShape):
     def __init__(self, x: int, y: int):
         super().__init__(x, y, PLAYER_RADIUS)
         self.rotation: int = 0
+        self.shoot_cooldown: float = 0.0
 
     def draw(self, screen):
         pygame.draw.polygon(screen, "white", self.triangle(), LINE_WIDTH)
@@ -27,8 +30,12 @@ class Player(CircleShape):
         self.position += rotated_with_speed_vector
 
     def shoot(self):
+        if self.shoot_cooldown > 0:
+            # log_event(f"cannot shoot in cooldown; cooldown = {self.shoot_cooldown}")
+            return
         shot = Shot(self.position.x, self.position.y, SHOT_RADIUS)
         shot.velocity = pygame.Vector2(0, 1).rotate(self.rotation) * PLAYER_SHOOT_SPEED
+        self.shoot_cooldown = PLAYER_SHOOT_COOLDOWN_SECONDS
 
     def rotate(self, dt: int):
         self.rotation += PLAYER_TURN_SPEED * dt
@@ -54,3 +61,8 @@ class Player(CircleShape):
             self.move(dt)
         if keys[pygame.K_SPACE]:
             self.shoot()
+        
+        if self.shoot_cooldown - dt >= 0:
+            self.shoot_cooldown -= dt
+        else:
+            self.shoot_cooldown = 0.0
